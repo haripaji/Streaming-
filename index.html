@@ -1,0 +1,473 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#090d18">
+<title>Streaming — Multimedia Downloader</title>
+
+<style>
+:root {
+  --bg:#090d18;
+  --panel:#111827;
+  --line:#263247;
+  --text:#edf2ff;
+  --muted:#91a0b8;
+  --accent:#795cff;
+  --green:#29c7a5;
+}
+* {box-sizing:border-box}
+body {
+  margin:0;
+  background:radial-gradient(ellipse at top left,#24204d,transparent 45%),var(--bg);
+  color:var(--text);
+  font-family:Arial,sans-serif;
+}
+.wrap {max-width:1000px;margin:auto;padding:25px 16px}
+header {
+  display:flex;justify-content:space-between;
+  align-items:center;margin-bottom:65px;
+}
+.brand {font-size:22px;font-weight:bold}
+.logo {
+  display:inline-grid;place-items:center;
+  background:linear-gradient(135deg,#795cff,#29c7a5);
+  width:42px;height:42px;border-radius:13px;margin-right:8px;
+}
+.hero{text-align:center;margin-bottom:30px}
+.hero h1 {
+  font-size:clamp(34px,6vw,54px);
+  background:linear-gradient(90deg,#fff,#a99aff,#70e8d0);
+  color:transparent;background-clip:text;
+}
+.hero p {color:var(--muted);line-height:1.6}
+.panel {
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:20px;padding:22px;
+}
+label {display:block;margin-bottom:9px;font-weight:bold}
+.inputrow {display:flex;gap:10px}
+input,select {
+  background:#0b1220;color:white;
+  border:1px solid #34425b;border-radius:11px;
+  padding:14px;width:100%;outline:none;
+}
+input:focus,select:focus {border-color:var(--accent)}
+button {
+  border:0;border-radius:11px;padding:13px 20px;
+  color:white;background:linear-gradient(135deg,#795cff,#4d73e8);
+  font-weight:bold;cursor:pointer;
+}
+button:hover {filter:brightness(1.15)}
+.hint {color:var(--muted);font-size:12px;line-height:1.6}
+.options {
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:12px;margin-top:20px;
+}
+.status {
+  display:none;margin-top:15px;padding:12px;
+  border-radius:10px;background:#182743;
+  font-size:13px;overflow-wrap:anywhere;
+}
+.preview {
+  display:none;align-items:center;gap:15px;
+  padding:15px;margin-top:15px;
+  border:1px solid var(--line);border-radius:12px;
+}
+.preview.show {display:flex}
+.thumb {
+  background:#202b40;width:55px;height:55px;
+  display:grid;place-items:center;border-radius:10px;
+  font-size:25px;flex-shrink:0;
+}
+.meta {flex:1;min-width:0}
+.meta strong {overflow-wrap:anywhere}
+.meta small {display:block;color:var(--muted);margin-top:5px}
+.download {background:#12352f;color:#9cf0d7}
+.drop {
+  margin-top:20px;padding:25px;text-align:center;
+  border:1px dashed #485879;border-radius:14px;
+}
+.drop.drag {border-color:var(--green)}
+.filebtn {
+  display:inline-block;background:#182338;
+  padding:10px 15px;border-radius:10px;margin-top:12px;
+}
+.types {
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:12px;margin-top:15px;
+}
+.type {
+  padding:17px;background:#111a2a;
+  border:1px solid var(--line);border-radius:13px;
+}
+.type span {font-size:25px}
+.type b {display:block;margin-top:8px}
+.type small {color:var(--muted)}
+.section {margin-top:30px}
+.history {display:grid;gap:10px}
+.historyitem {
+  display:flex;justify-content:space-between;gap:10px;
+  background:#111a2a;border:1px solid var(--line);
+  padding:12px;border-radius:10px;font-size:13px;
+}
+.muted {color:var(--muted)}
+footer {text-align:center;color:var(--muted);font-size:12px;margin:35px 0}
+@media(max-width:600px) {
+  header {margin-bottom:40px}
+  .inputrow {flex-direction:column}
+  .options {grid-template-columns:1fr 1fr}
+  .types {grid-template-columns:1fr 1fr}
+  .panel {padding:15px}
+}
+</style>
+</head>
+
+<body>
+<div class="wrap">
+
+<header>
+  <div class="brand">
+    <span class="logo">⇩</span>Streaming.
+  </div>
+  <span class="muted">MULTIMEDIA TOOLKIT</span>
+</header>
+
+<section class="hero">
+  <h1>Media, one click away.</h1>
+  <p>Download direct media files and manage your local downloads.</p>
+</section>
+
+<main class="panel">
+
+<label for="url">Paste Media URL</label>
+
+<div class="inputrow">
+  <input id="url" type="url"
+    placeholder="https://example.com/video.mp4">
+  <button id="inspect">Check Link →</button>
+</div>
+
+<p class="hint">
+Supports direct media URLs: MP4, WebM, MP3, WAV,
+OGG, JPG, PNG and WebP. Website restrictions may apply.
+</p>
+
+<div class="options">
+  <div>
+    <label for="kind">Media Type</label>
+    <select id="kind">
+      <option value="auto">Auto Detect</option>
+      <option value="video">Video</option>
+      <option value="audio">Audio</option>
+      <option value="image">Image</option>
+      <option value="file">Other File</option>
+    </select>
+  </div>
+  <div>
+    <label for="filename">File Name</label>
+    <input id="filename" placeholder="my-media">
+  </div>
+</div>
+
+<div id="status" class="status"></div>
+
+<div id="preview" class="preview">
+  <div class="thumb" id="thumb">📁</div>
+  <div class="meta">
+    <strong id="pname">Media file</strong>
+    <small id="pdetail"></small>
+  </div>
+  <button class="download" id="download">Download</button>
+</div>
+
+<div class="drop" id="drop">
+  <div style="font-size:30px">📂</div>
+  <h3>Drop your file here</h3>
+  <p class="muted">Or select a file from your device</p>
+  <label class="filebtn" for="file">Choose File</label>
+  <input type="file" id="file" hidden>
+</div>
+
+</main>
+
+<section class="section">
+<h3>Supported Formats</h3>
+<div class="types">
+  <div class="type"><span>🎬</span><b>Video</b><small>MP4 · WebM</small></div>
+  <div class="type"><span>🎵</span><b>Audio</b><small>MP3 · WAV · OGG</small></div>
+  <div class="type"><span>🖼️</span><b>Images</b><small>JPG · PNG · WebP</small></div>
+  <div class="type"><span>📦</span><b>Files</b><small>Direct URLs</small></div>
+</div>
+</section>
+
+<section class="section">
+<h3>Recent Activity</h3>
+<button id="clear" style="margin-bottom:12px">Clear History</button>
+<div id="history" class="history">
+  <p class="muted">No recent downloads.</p>
+</div>
+</section>
+
+<footer>
+  Streaming. · Multimedia Downloader<br>
+  Use only content you own or have permission to download.
+</footer>
+
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let current = null;
+let localURL = null;
+
+const extensions = {
+ video:["mp4","webm"],
+ audio:["mp3","wav","ogg","m4a","aac"],
+ image:["jpg","jpeg","png","gif","webp"]
+};
+
+function status(message,type="info") {
+ const el=$("status");
+ el.textContent=message;
+ el.style.display="block";
+ el.style.background=type==="error"?"#351b27":
+ type==="ok"?"#12352f":"#182743";
+}
+
+function safeName(name) {
+ return (name||"download")
+ .replace(/[\\/:*?"<>|]/g,"_").slice(0,100);
+}
+
+function getExtension(url) {
+ try {
+  return new URL(url).pathname.split("/").pop()
+   .split(".").pop().toLowerCase();
+ } catch { return ""; }
+}
+
+function getType(ext) {
+ for(const [type,list] of Object.entries(extensions))
+  if(list.includes(ext)) return type;
+ return "file";
+}
+
+function showPreview(name,detail,type) {
+ $("preview").classList.add("show");
+ $("pname").textContent=name;
+ $("pdetail").textContent=detail;
+
+ const icons={
+  video:"🎬",audio:"🎵",image:"🖼️",file:"📦"
+ };
+ $("thumb").textContent=icons[type]||"📁";
+}
+
+function inspect() {
+ const url=$("url").value.trim();
+
+ if(!url) {
+  status("Please enter a media URL.","error");
+  return;
+ }
+
+ let parsed;
+ try { parsed=new URL(url); }
+ catch {
+  status("Invalid URL.","error");
+  return;
+ }
+
+ if(!["http:","https:"].includes(parsed.protocol)) {
+  status("Only HTTP and HTTPS URLs are supported.","error");
+  return;
+ }
+
+ const ext=getExtension(url);
+ const detected=getType(ext);
+ const selected=$("kind").value;
+
+ if(detected==="file"&&selected==="auto") {
+  status("Unknown file extension. Select a media type.","error");
+  return;
+ }
+
+ const type=selected==="auto"?detected:selected;
+ const original=decodeURIComponent(
+  parsed.pathname.split("/").pop()||"media"
+ );
+
+ current={
+  url,
+  type,
+  local:false,
+  name:safeName($("filename").value.trim()||original)
+ };
+
+ showPreview(current.name,
+  type.toUpperCase()+" · Direct media URL",type);
+
+ status("Link checked. Server permissions may restrict downloads.");
+}
+
+async function downloadURL() {
+ if(!current)return;
+
+ status("Preparing download...");
+
+ try {
+  const response=await fetch(current.url,{mode:"cors"});
+
+  if(!response.ok)
+   throw new Error("HTTP "+response.status);
+
+  const blob=await response.blob();
+
+  if(!blob.size) throw new Error("Empty file");
+
+  const objectURL=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+
+  a.href=objectURL;
+  a.download=current.name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+  setTimeout(()=>URL.revokeObjectURL(objectURL),60000);
+
+  addHistory(current.name);
+  status("Download started.","ok");
+
+ } catch(error) {
+  status(
+   "Download blocked or unavailable. The host may restrict browser access. Use its official download option.",
+   "error"
+  );
+ }
+}
+
+function localFile(file) {
+ if(!file)return;
+
+ if(localURL)URL.revokeObjectURL(localURL);
+
+ localURL=URL.createObjectURL(file);
+
+ const ext=file.name.split(".").pop().toLowerCase();
+ const type=getType(ext);
+
+ current={
+  url:localURL,
+  type,
+  local:true,
+  name:safeName($("filename").value.trim()||file.name)
+ };
+
+ showPreview(file.name,type.toUpperCase()+" · Local file",type);
+ status("File ready for download.","ok");
+}
+
+function addHistory(name) {
+ let history=JSON.parse(
+  localStorage.getItem("streaming-history")||"[]"
+ );
+
+ history.unshift({
+  name,
+  date:new Date().toLocaleString()
+ });
+
+ localStorage.setItem(
+  "streaming-history",
+  JSON.stringify(history.slice(0,10))
+ );
+
+ renderHistory();
+}
+
+function renderHistory() {
+ const history=JSON.parse(
+  localStorage.getItem("streaming-history")||"[]"
+ );
+
+ const root=$("history");
+ root.innerHTML="";
+
+ if(!history.length) {
+  root.textContent="No recent downloads.";
+  return;
+ }
+
+ history.forEach(item=>{
+  const row=document.createElement("div");
+  row.className="historyitem";
+
+  const name=document.createElement("strong");
+  name.textContent=item.name;
+
+  const date=document.createElement("small");
+  date.textContent=item.date;
+
+  row.append(name,date);
+  root.append(row);
+ });
+}
+
+$("inspect").onclick=inspect;
+
+$("url").addEventListener("keydown",e=>{
+ if(e.key==="Enter")inspect();
+});
+
+$("download").onclick=()=>{
+ if(!current)return;
+
+ if(current.local) {
+  const a=document.createElement("a");
+  a.href=current.url;
+  a.download=current.name;
+  a.click();
+  addHistory(current.name);
+  status("Download started.","ok");
+ } else {
+  downloadURL();
+ }
+};
+
+$("file").onchange=e=>localFile(e.target.files[0]);
+
+const drop=$("drop");
+
+["dragenter","dragover"].forEach(event=>{
+ drop.addEventListener(event,e=>{
+  e.preventDefault();
+  drop.classList.add("drag");
+ });
+});
+
+["dragleave","drop"].forEach(event=>{
+ drop.addEventListener(event,e=>{
+  e.preventDefault();
+  drop.classList.remove("drag");
+ });
+});
+
+drop.addEventListener("drop",e=>{
+ localFile(e.dataTransfer.files[0]);
+});
+
+$("clear").onclick=()=>{
+ localStorage.removeItem("streaming-history");
+ renderHistory();
+ status("History cleared.","ok");
+};
+
+renderHistory();
+</script>
+</body>
+</html>
