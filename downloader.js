@@ -1,4 +1,4 @@
-const API_BASE_URL = "https://your-render-app.onrender.com";
+const API_BASE_URL = "https://streaming-multimedia-downloader-api.onrender.com";
 
 const urlInput = document.getElementById("urlInput");
 const pasteBtn = document.getElementById("pasteBtn");
